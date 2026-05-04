@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Think Like a Mathematician – Capacity</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    * { -webkit-tap-highlight-color: transparent; }
+
+    html {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: #eef4fb;
+      color: #1a2e4a;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #1b3f6e 0%, #2a6db5 100%);
+      color: white;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.25);
+      z-index: 10;
+    }
+    .header-icon { font-size: 2.4rem; line-height: 1; }
+    .header h1  { font-family: 'Fredoka One', cursive; font-size: 1.75rem; line-height: 1.1; }
+    .header .subtitle { font-size: .95rem; opacity: .8; margin-top: 2px; }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 290px;
+      flex-shrink: 0;
+      overflow-y: scroll;
+      touch-action: pan-y;
+      background: linear-gradient(180deg, #1b3f6e 0%, #163357 100%);
+      color: white;
+      padding: 22px 18px 80px;
+      border-right: 3px solid rgba(255,255,255,.08);
+    }
+
+    .sidebar-section { margin-bottom: 24px; }
+    .sidebar-label {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      opacity: .65;
+      margin-bottom: 10px;
+    }
+
+    /* Question selector */
+    .q-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .q-btn {
+      background: rgba(255,255,255,.1);
+      border: 2px solid rgba(255,255,255,.22);
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.35rem;
+      padding: 14px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background .18s, border-color .18s, transform .1s;
+      text-align: center;
+      line-height: 1.2;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .q-btn small {
+      display: block;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: .6rem;
+      opacity: .75;
+      margin-top: 2px;
+    }
+    .q-btn:active   { transform: scale(.94); }
+    .q-btn.active   { background: #f59e0b; border-color: #f59e0b; color: #1a2e4a; }
+
+    /* Tip box */
+    .tip-box {
+      background: rgba(255,255,255,.08);
+      border: 1.5px solid rgba(252,211,77,.45);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .tip-box .tip-head {
+      font-family: 'Fredoka One', cursive;
+      color: #fcd34d;
+      font-size: .88rem;
+      margin-bottom: 6px;
+    }
+    .tip-box p { font-size: .9rem; line-height: 1.55; opacity: .92; }
+
+    /* Show answer */
+    .reveal-btn {
+      width: 100%;
+      background: rgba(245,158,11,.85);
+      border: none;
+      color: #1a2e4a;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.05rem;
+      padding: 15px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background .18s, transform .1s;
+      margin-bottom: 12px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .reveal-btn:active { transform: scale(.96); }
+    .reveal-btn:hover  { background: #f59e0b; }
+
+    .answer-box {
+      background: rgba(255,255,240,.1);
+      border: 1.5px solid rgba(252,211,77,.35);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: .85rem;
+      line-height: 1.65;
+      display: none;
+    }
+    .answer-box.visible { display: block; animation: fadeDown .3s ease; }
+    .answer-box li { margin-left: 14px; margin-bottom: 4px; }
+
+    /* ── MAIN ── */
+    .main {
+      flex: 1;
+      min-height: 0;
+      overflow-y: scroll;
+      overscroll-behavior-y: contain;
+      scroll-behavior: smooth;
+      touch-action: pan-y;
+      padding: 26px 30px;
+      padding-bottom: 180px;
+    }
+
+    /* Target bar */
+    .target-bar {
+      background: linear-gradient(135deg, #1b3f6e, #2a6db5);
+      color: white;
+      border-radius: 18px;
+      padding: 18px 26px;
+      margin-bottom: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 6px 22px rgba(27,63,110,.25);
+    }
+    .target-left .qlabel  { font-size: .9rem; opacity: .75; margin-bottom: 2px; }
+    .target-left .qtext   { font-family: 'Fredoka One', cursive; font-size: 1.55rem; line-height: 1.2; }
+    .target-left .qtarget { color: #fcd34d; font-size: 1.9rem; }
+
+    /* Question D target chooser */
+    .d-chooser {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .d-chooser span { font-family: 'Fredoka One', cursive; font-size: 1rem; opacity: .8; }
+    .d-chip {
+      background: rgba(255,255,255,.15);
+      border: 2px solid rgba(255,255,255,.3);
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      font-size: .9rem;
+      padding: 8px 13px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background .15s;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .d-chip.achieved { background: #22c55e; border-color: #22c55e; }
+    .d-chip.selected { background: #f59e0b; border-color: #f59e0b; color: #1a2e4a; }
+    .d-chip.achieved.selected { background: #16a34a; border-color: #16a34a; color: white; }
+
+    /* ── VESSELS ── */
+    .vessels-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 36px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .vessel-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .vessel-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.05rem;
+      color: #1b3f6e;
+    }
+    .vessel-ml {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.45rem;
+      color: #2a6db5;
+      min-height: 2rem;
+      text-align: center;
+    }
+    .vessel-ml.highlight { color: #16a34a; animation: pulse .4s ease; }
+
+    /* CUP WRAPPER (adds the handle) */
+    .cup-wrap {
+      position: relative;
+      width: 130px;
+    }
+    .cup-wrap::after {   /* handle */
+      content: '';
+      position: absolute;
+      right: -19px;
+      top: 28px;
+      width: 18px;
+      height: 52px;
+      border: 5px solid #4a7296;
+      border-left: none;
+      border-radius: 0 20px 20px 0;
+    }
+
+    /* CUP BODY */
+    .cup {
+      position: relative;
+      width: 130px;
+      height: 160px;
+      background: #dbeafe;
+      border: 5px solid #4a7296;
+      border-top: none;
+      border-radius: 0 0 28px 28px;
+      overflow: hidden;
+    }
+    .cup::before {   /* rim */
+      content: '';
+      position: absolute;
+      top: -5px; left: -5px; right: -5px;
+      height: 5px;
+      background: #4a7296;
+      border-radius: 5px 5px 0 0;
+    }
+    .cup-fill {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, #2563eb 0%, #93c5fd 100%);
+      transition: height .55s cubic-bezier(.34,1.4,.64,1);
+      border-radius: 0 0 22px 22px;
+    }
+    .cup-label-over {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      color: #1b3f6e;
+      text-shadow: 0 0 8px #fff, 0 0 14px #fff;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Tick lines inside cup */
+    .cup-tick {
+      position: absolute;
+      left: 0; right: 0;
+      height: 1px;
+      background: rgba(74,114,150,.25);
+      z-index: 1;
+    }
+
+    /* CONTAINER / JUG */
+    .jug-wrap { position: relative; width: 160px; }
+    .jug-wrap::before {   /* spout */
+      content: '';
+      position: absolute;
+      top: 8px; right: -14px;
+      width: 14px; height: 28px;
+      border: 5px solid #a16207;
+      border-left: none;
+      border-radius: 0 12px 12px 0;
+    }
+    .jug {
+      position: relative;
+      width: 160px;
+      height: 200px;
+      background: #fffde7;
+      border: 5px solid #a16207;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      overflow: hidden;
+    }
+    .jug::before {   /* rim */
+      content: '';
+      position: absolute;
+      top: -5px; left: -5px; right: -5px;
+      height: 5px;
+      background: #a16207;
+    }
+    .jug-fill {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, #0ea5e9 0%, #7dd3fc 100%);
+      transition: height .55s cubic-bezier(.34,1.4,.64,1);
+    }
+    .jug-label-over {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #78350f;
+      text-shadow: 0 0 8px #fffde7, 0 0 14px #fffde7;
+      z-index: 2;
+      pointer-events: none;
+    }
+    /* Jug graduation marks */
+    .jug-mark {
+      position: absolute;
+      left: 0;
+      height: 1px;
+      background: rgba(161,98,7,.3);
+      z-index: 1;
+    }
+    .jug-mark-label {
+      position: absolute;
+      right: 4px;
+      font-size: .55rem;
+      color: rgba(161,98,7,.55);
+      transform: translateY(-50%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ── BUTTONS ── */
+    .actions-area { margin-bottom: 28px; }
+    .actions-heading {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #1b3f6e;
+      margin-bottom: 12px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+    .act-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 16px 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: .92rem;
+      cursor: pointer;
+      transition: transform .12s, filter .12s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 78px;
+      line-height: 1.25;
+      text-align: center;
+      border: 2px solid transparent;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .act-btn .ico { font-size: 1.55rem; }
+    .act-btn:active   { transform: scale(.93); }
+    .act-btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+    .btn-fill    { background: #dcfce7; color: #14532d; border-color: #86efac; }
+    .btn-pour    { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+    .btn-collect { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
+    .btn-empty   { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+    .btn-reset   { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+    /* ── STEPS LOG ── */
+    .steps-area { margin-bottom: 20px; }
+    .steps-heading {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #1b3f6e;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .steps-count {
+      background: #2a6db5;
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      font-size: .8rem;
+      padding: 2px 10px;
+      border-radius: 50px;
+    }
+    .steps-log {
+      background: white;
+      border: 2px solid #bfdbfe;
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 72px;
+    }
+    .step-empty {
+      color: #9ca3af;
+      font-size: .9rem;
+      text-align: center;
+      padding: 14px 0;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f0f4f8;
+      animation: fadeDown .25s ease;
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-num {
+      background: #2a6db5;
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-text { font-size: .92rem; flex: 1; line-height: 1.4; }
+    .step-state { font-size: .78rem; color: #6b7280; }
+
+    /* ── SUCCESS OVERLAY ── */
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+    .success-overlay.show { opacity: 1; pointer-events: all; }
+    .success-card {
+      background: white;
+      border-radius: 28px;
+      padding: 48px 60px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,.35);
+      transform: scale(.8);
+      transition: transform .35s cubic-bezier(.34,1.5,.64,1);
+      max-width: 480px;
+      width: 90%;
+    }
+    .success-overlay.show .success-card { transform: scale(1); }
+    .s-emoji { font-size: 3.5rem; margin-bottom: 10px; }
+    .s-title  { font-family: 'Fredoka One', cursive; font-size: 2.4rem; color: #16a34a; margin-bottom: 8px; }
+    .s-body   { font-size: 1.1rem; color: #4b5563; margin-bottom: 28px; line-height: 1.5; }
+    .s-dismiss {
+      background: #16a34a;
+      color: white;
+      border: none;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      padding: 16px 44px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background .15s;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .s-dismiss:hover { background: #15803d; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeDown {
+      from { opacity:0; transform:translateY(-6px); }
+      to   { opacity:1; transform:translateY(0);    }
+    }
+    @keyframes pulse {
+      0%,100% { transform:scale(1); }
+      50%      { transform:scale(1.08); }
+    }
+
+    /* ── Confetti particles ── */
+    .confetti {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 199;
+      overflow: hidden;
+    }
+    .cf {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0%   { top: -20px; opacity: 1; }
+      100% { top: 110%;  opacity: 0; }
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(42,109,181,.3); border-radius: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="header">
+  <div class="header-icon">🧪</div>
+  <div>
+    <h1>Think Like a Mathematician</h1>
+    <p class="subtitle">13.2 Capacity – Cup Pouring Challenge</p>
+  </div>
+</header>
+
+<!-- ══════════ LAYOUT ══════════ -->
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Choose a Question</div>
+      <div class="q-grid">
+        <button class="q-btn active" id="qbtn-a" onclick="selectQuestion('a')">
+          a <small>1000 ml</small>
+        </button>
+        <button class="q-btn" id="qbtn-b" onclick="selectQuestion('b')">
+          b <small>700 ml</small>
+        </button>
+        <button class="q-btn" id="qbtn-c" onclick="selectQuestion('c')">
+          c <small>100 ml</small>
+        </button>
+        <button class="q-btn" id="qbtn-d" onclick="selectQuestion('d')">
+          d <small>All 100s</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="tip-box">
+        <div class="tip-head">💡 Tip</div>
+        <p id="sidebar-tip">You can pour one cup into the other. Only use full cups!</p>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Cup Sizes</div>
+      <div class="tip-box">
+        <p>☕ <strong>Cup A</strong> holds <strong>500 ml</strong></p>
+        <p style="margin-top:8px">🥛 <strong>Cup B</strong> holds <strong>300 ml</strong></p>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <button class="reveal-btn" onclick="toggleAnswer()">🔍 Show / Hide Answer</button>
+      <div class="answer-box" id="answer-box"></div>
+    </div>
+
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main" id="mainScroll">
+
+    <!-- Target bar -->
+    <div class="target-bar" id="target-bar">
+      <div class="target-left">
+        <div class="qlabel" id="q-label">Question a</div>
+        <div class="qtext" id="q-text">
+          Using only full cups, make exactly
+          <span class="qtarget" id="q-target">1000 ml</span>
+          in the container.
+        </div>
+      </div>
+      <!-- Question D chooser (hidden by default) -->
+      <div class="d-chooser" id="d-chooser" style="display:none">
+        <span>Target →</span>
+      </div>
+    </div>
+
+    <!-- Vessels -->
+    <div class="vessels-row">
+
+      <!-- Cup A -->
+      <div class="vessel-group">
+        <div class="vessel-title">☕ Cup A (500 ml)</div>
+        <div class="cup-wrap">
+          <div class="cup" id="cupA-vis">
+            <div class="cup-tick" style="bottom:50%"></div>
+            <div class="cup-fill" id="cupA-fill" style="height:0%"></div>
+            <div class="cup-label-over" id="cupA-over">0 ml</div>
+          </div>
+        </div>
+        <div class="vessel-ml" id="cupA-ml">0 ml</div>
+      </div>
+
+      <!-- Cup B -->
+      <div class="vessel-group">
+        <div class="vessel-title">🥛 Cup B (300 ml)</div>
+        <div class="cup-wrap">
+          <div class="cup" id="cupB-vis">
+            <div class="cup-tick" style="bottom:33.3%"></div>
+            <div class="cup-tick" style="bottom:66.6%"></div>
+            <div class="cup-fill" id="cupB-fill" style="height:0%"></div>
+            <div class="cup-label-over" id="cupB-over">0 ml</div>
+          </div>
+        </div>
+        <div class="vessel-ml" id="cupB-ml">0 ml</div>
+      </div>
+
+      <!-- Container / Collecting Jug -->
+      <div class="vessel-group">
+        <div class="vessel-title">🪣 Collecting Container</div>
+        <div class="jug-wrap">
+          <div class="jug" id="jug-vis">
+            <!-- graduation marks at every 100ml up to 1000 -->
+            <div class="jug-fill" id="jug-fill" style="height:0%"></div>
+            <div class="jug-label-over" id="jug-over">0 ml</div>
+          </div>
+        </div>
+        <div class="vessel-ml" id="jug-ml">0 ml</div>
+      </div>
+
+    </div><!-- /vessels-row -->
+
+    <!-- Action buttons -->
+    <div class="actions-area">
+      <div class="actions-heading">⚡ Actions</div>
+      <div class="btn-grid">
+        <button id="btn-fillA" class="act-btn btn-fill" onclick="act_fillA()">
+          <span class="ico">☕⬆</span>Fill Cup A<br>(500 ml)
+        </button>
+        <button id="btn-fillB" class="act-btn btn-fill" onclick="act_fillB()">
+          <span class="ico">🥛⬆</span>Fill Cup B<br>(300 ml)
+        </button>
+        <button id="btn-pourAB" class="act-btn btn-pour" onclick="act_pourAtoB()">
+          <span class="ico">☕→🥛</span>Pour A into B
+        </button>
+        <button id="btn-pourBA" class="act-btn btn-pour" onclick="act_pourBtoA()">
+          <span class="ico">🥛→☕</span>Pour B into A
+        </button>
+        <button id="btn-collectA" class="act-btn btn-collect" onclick="act_collectA()">
+          <span class="ico">☕→🪣</span>Empty A into Container
+        </button>
+        <button id="btn-collectB" class="act-btn btn-collect" onclick="act_collectB()">
+          <span class="ico">🥛→🪣</span>Empty B into Container
+        </button>
+        <button id="btn-discardA" class="act-btn btn-empty" onclick="act_discardA()">
+          <span class="ico">☕🗑</span>Discard A
+        </button>
+        <button id="btn-discardB" class="act-btn btn-empty" onclick="act_discardB()">
+          <span class="ico">🥛🗑</span>Discard B
+        </button>
+        <button id="btn-emptyC" class="act-btn btn-empty" onclick="act_emptyContainer()">
+          <span class="ico">🪣🗑</span>Empty Container
+        </button>
+        <button class="act-btn btn-reset" onclick="act_reset()">
+          <span class="ico">🔄</span>Reset All
+        </button>
+      </div>
+    </div>
+
+    <!-- Steps log -->
+    <div class="steps-area">
+      <div class="steps-heading">
+        📋 Your Steps
+        <span class="steps-count" id="steps-count">0</span>
+      </div>
+      <div class="steps-log" id="steps-log">
+        <div class="step-empty" id="step-empty">No steps yet — use the buttons above!</div>
+      </div>
+    </div>
+
+  </main><!-- /main -->
+
+</div><!-- /layout -->
+
+<!-- ══════════ CONFETTI container ══════════ -->
+<div class="confetti" id="confetti-el"></div>
+
+<!-- ══════════ SUCCESS OVERLAY ══════════ -->
+<div class="success-overlay" id="success-overlay" onclick="dismissSuccess()">
+  <div class="success-card" onclick="event.stopPropagation()">
+    <div class="s-emoji">🎉</div>
+    <div class="s-title" id="s-title">Well done!</div>
+    <div class="s-body"  id="s-body">You made exactly the right amount!</div>
+    <button class="s-dismiss" onclick="dismissSuccess()">Keep Going!</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════
+   STATE
+══════════════════════════════ */
+const MAX_A   = 500;
+const MAX_B   = 300;
+const MAX_JUG = 1000;
+
+let cupA      = 0;
+let cupB      = 0;
+let container = 0;
+let steps     = [];
+let currentQ  = 'a';
+let answerVisible = false;
+let dTarget   = 100;
+let dAchieved = new Set();
+
+const QUESTIONS = {
+  a: { text:'Make exactly', target:1000, tip:'Hint: What happens if you use Cup A twice?' },
+  b: { text:'Make exactly', target:700,  tip:'Hint: Can you get a leftover amount from Cup A?' },
+  c: { text:'Make exactly', target:100,  tip:'Hint: Try filling Cup B and pouring it into Cup A more than once.' },
+  d: { text:'Can you make all hundreds from 100 to 1000?', target:null, tip:'Work through 100, 200, 300 … one at a time. How many can you make?' }
+};
+
+const ANSWERS = {
+  a: `<strong>1000 ml = Cup A + Cup A</strong><br>
+      1. Fill Cup A (500 ml) → Pour into Container (500 ml)<br>
+      2. Fill Cup A again (500 ml) → Pour into Container (1000 ml) ✓`,
+  b: `<strong>700 ml = 200 ml + 500 ml</strong><br>
+      1. Fill Cup A → Pour A into Cup B → 200 ml left in A<br>
+      2. Pour A into Container (200 ml)<br>
+      3. Fill Cup A → Pour A into Container (200+500 = 700 ml) ✓`,
+  c: `<strong>100 ml stays in Cup B</strong><br>
+      1. Fill Cup B → Pour B into Cup A (A=300, B=0)<br>
+      2. Fill Cup B → Pour B into Cup A (A fills to 500; 100 ml left in B) ✓<br>
+      3. Collect the 100 ml from Cup B into the container.`,
+  d: `<ul>
+        <li>100 ml → see <b>c</b></li>
+        <li>200 ml → Fill A, pour into B; 200 ml left in A</li>
+        <li>300 ml → Cup B</li>
+        <li>400 ml → twice 200 ml (see above)</li>
+        <li>500 ml → Cup A</li>
+        <li>600 ml → twice Cup B</li>
+        <li>700 ml → see <b>b</b></li>
+        <li>800 ml → Cup A + Cup B</li>
+        <li>900 ml → Cup A + 400 ml (see above)</li>
+        <li>1000 ml → see <b>a</b></li>
+      </ul>`
+};
+
+/* ══════════════════════════════
+   RENDER
+══════════════════════════════ */
+function render() {
+  // Cups
+  const pA = (cupA / MAX_A) * 100;
+  const pB = (cupB / MAX_B) * 100;
+  document.getElementById('cupA-fill').style.height = pA + '%';
+  document.getElementById('cupB-fill').style.height = pB + '%';
+  document.getElementById('cupA-over').textContent  = cupA + ' ml';
+  document.getElementById('cupB-over').textContent  = cupB + ' ml';
+  document.getElementById('cupA-ml').textContent    = cupA + ' ml';
+  document.getElementById('cupB-ml').textContent    = cupB + ' ml';
+
+  // Jug
+  const pJ = Math.min((container / MAX_JUG) * 100, 100);
+  document.getElementById('jug-fill').style.height = pJ + '%';
+  document.getElementById('jug-over').textContent  = container + ' ml';
+  document.getElementById('jug-ml').textContent    = container + ' ml';
+
+  // Steps
+  const log   = document.getElementById('steps-log');
+  const empty = document.getElementById('step-empty');
+  const count = document.getElementById('steps-count');
+  count.textContent = steps.length;
+
+  // Disable no-op buttons
+  document.getElementById('btn-fillA').disabled   = (cupA === MAX_A);
+  document.getElementById('btn-fillB').disabled   = (cupB === MAX_B);
+  document.getElementById('btn-pourAB').disabled  = (cupA === 0 || cupB === MAX_B);
+  document.getElementById('btn-pourBA').disabled  = (cupB === 0 || cupA === MAX_A);
+  document.getElementById('btn-collectA').disabled = (cupA === 0);
+  document.getElementById('btn-collectB').disabled = (cupB === 0);
+  document.getElementById('btn-discardA').disabled = (cupA === 0);
+  document.getElementById('btn-discardB').disabled = (cupB === 0);
+  document.getElementById('btn-emptyC').disabled  = (container === 0);
+  if (steps.length === 0) {
+    empty.style.display = 'block';
+    // Remove old step items
+    log.querySelectorAll('.step-item').forEach(el => el.remove());
+  } else {
+    empty.style.display = 'none';
+    // Rebuild log
+    log.querySelectorAll('.step-item').forEach(el => el.remove());
+    steps.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'step-item';
+      div.innerHTML = `<div class="step-num">${i+1}</div>
+        <div><div class="step-text">${s.text}</div>
+        <div class="step-state">A:${s.a}ml · B:${s.b}ml · Container:${s.c}ml</div></div>`;
+      log.appendChild(div);
+    });
+    // Scroll the last step into view
+    const lastStep = log.querySelector('.step-item:last-child');
+    if (lastStep) lastStep.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Success check
+  checkSuccess();
+}
+
+function logStep(text) {
+  steps.push({ text, a: cupA, b: cupB, c: container });
+}
+
+/* ══════════════════════════════
+   SUCCESS CHECK
+══════════════════════════════ */
+function checkSuccess() {
+  const q = QUESTIONS[currentQ];
+  if (!q.target && currentQ !== 'd') return;
+
+  let target = currentQ === 'd' ? dTarget : q.target;
+  let hit = (cupA === target || cupB === target || container === target);
+
+  if (hit && steps.length > 0) {
+    if (currentQ === 'd') {
+      if (!dAchieved.has(target)) {
+        dAchieved.add(target);
+        updateDChips();
+        showSuccess(target);
+      }
+    } else {
+      // Only trigger once (first time hitting target after a fresh reset)
+      if (!window._alreadyCelebrated) {
+        window._alreadyCelebrated = true;
+        showSuccess(target);
+      }
+    }
+  }
+}
+
+/* ══════════════════════════════
+   ACTIONS
+══════════════════════════════ */
+function act_fillA() {
+  if (cupA === MAX_A) return;
+  cupA = MAX_A;
+  logStep('Filled Cup A to 500 ml');
+  render();
+}
+function act_fillB() {
+  if (cupB === MAX_B) return;
+  cupB = MAX_B;
+  logStep('Filled Cup B to 300 ml');
+  render();
+}
+function act_pourAtoB() {
+  const space = MAX_B - cupB;
+  const pour  = Math.min(cupA, space);
+  if (pour === 0) return;
+  cupA -= pour; cupB += pour;
+  logStep(`Poured ${pour} ml from Cup A into Cup B`);
+  render();
+}
+function act_pourBtoA() {
+  const space = MAX_A - cupA;
+  const pour  = Math.min(cupB, space);
+  if (pour === 0) return;
+  cupB -= pour; cupA += pour;
+  logStep(`Poured ${pour} ml from Cup B into Cup A`);
+  render();
+}
+function act_collectA() {
+  if (cupA === 0) return;
+  const amt = cupA;
+  container += amt; cupA = 0;
+  logStep(`Collected ${amt} ml from Cup A into container`);
+  render();
+}
+function act_collectB() {
+  if (cupB === 0) return;
+  const amt = cupB;
+  container += amt; cupB = 0;
+  logStep(`Collected ${amt} ml from Cup B into container`);
+  render();
+}
+function act_discardA() {
+  if (cupA === 0) return;
+  const amt = cupA; cupA = 0;
+  logStep(`Discarded ${amt} ml from Cup A (poured away)`);
+  render();
+}
+function act_discardB() {
+  if (cupB === 0) return;
+  const amt = cupB; cupB = 0;
+  logStep(`Discarded ${amt} ml from Cup B (poured away)`);
+  render();
+}
+function act_emptyContainer() {
+  if (container === 0) return;
+  const amt = container; container = 0;
+  logStep(`Emptied container (${amt} ml discarded)`);
+  render();
+}
+function act_reset() {
+  cupA = 0; cupB = 0; container = 0; steps = [];
+  window._alreadyCelebrated = false;
+  render();
+}
+
+/* ══════════════════════════════
+   QUESTION SELECTION
+══════════════════════════════ */
+function selectQuestion(q) {
+  currentQ = q;
+  window._alreadyCelebrated = false;
+  answerVisible = false;
+  document.getElementById('answer-box').classList.remove('visible');
+
+  // Sidebar buttons
+  ['a','b','c','d'].forEach(k => {
+    document.getElementById('qbtn-' + k).classList.toggle('active', k === q);
+  });
+
+  const qd = QUESTIONS[q];
+
+  // Target bar text
+  document.getElementById('q-label').textContent = 'Question ' + q;
+  document.getElementById('sidebar-tip').textContent = qd.tip;
+  document.getElementById('answer-box').innerHTML = ANSWERS[q];
+
+  if (q === 'd') {
+    document.getElementById('q-text').innerHTML =
+      'Can you make <strong>all the different hundreds</strong> from 100 to 1000 ml?';
+    document.getElementById('d-chooser').style.display = 'flex';
+    buildDChips();
+  } else {
+    document.getElementById('q-text').innerHTML =
+      `Using only full cups, make exactly <span class="qtarget">${qd.target} ml</span> in any vessel.`;
+    document.getElementById('d-chooser').style.display = 'none';
+  }
+
+  act_reset();
+}
+
+/* ══════════════════════════════
+   QUESTION D – chips
+══════════════════════════════ */
+function buildDChips() {
+  const chooser = document.getElementById('d-chooser');
+  // Clear old chips (keep the <span>)
+  chooser.querySelectorAll('.d-chip').forEach(el => el.remove());
+  for (let v = 100; v <= 1000; v += 100) {
+    const btn = document.createElement('button');
+    btn.className = 'd-chip' +
+      (dAchieved.has(v) ? ' achieved' : '') +
+      (v === dTarget    ? ' selected' : '');
+    btn.textContent = v;
+    btn.onclick = () => {
+      dTarget = v;
+      window._alreadyCelebrated = false;
+      updateDChips();
+    };
+    chooser.appendChild(btn);
+  }
+}
+function updateDChips() {
+  document.querySelectorAll('.d-chip').forEach(btn => {
+    const v = parseInt(btn.textContent);
+    btn.className = 'd-chip' +
+      (dAchieved.has(v) ? ' achieved' : '') +
+      (v === dTarget    ? ' selected' : '');
+  });
+}
+
+/* ══════════════════════════════
+   ANSWER TOGGLE
+══════════════════════════════ */
+function toggleAnswer() {
+  answerVisible = !answerVisible;
+  const box = document.getElementById('answer-box');
+  box.innerHTML = ANSWERS[currentQ];
+  box.classList.toggle('visible', answerVisible);
+}
+
+/* ══════════════════════════════
+   SUCCESS + CONFETTI
+══════════════════════════════ */
+function showSuccess(target) {
+  const titleEl = document.getElementById('s-title');
+  const bodyEl  = document.getElementById('s-body');
+  if (currentQ === 'd') {
+    titleEl.textContent = `${target} ml — Got it! 🎊`;
+    const left = 10 - dAchieved.size;
+    bodyEl.innerHTML = left > 0
+      ? `You've found <strong>${dAchieved.size} out of 10</strong>. Keep going!`
+      : `<strong>Amazing!</strong> You found all 10 different hundreds! 🌟`;
+  } else {
+    titleEl.textContent = 'Well done! 🎉';
+    bodyEl.innerHTML = `You made exactly <strong>${target} ml</strong>. Brilliant thinking!`;
+  }
+  document.getElementById('success-overlay').classList.add('show');
+  launchConfetti();
+}
+
+function dismissSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+  clearConfetti();
+}
+
+/* ══════════════════════════════
+   CONFETTI
+══════════════════════════════ */
+const COLORS = ['#f59e0b','#22c55e','#3b82f6','#ec4899','#a855f7','#14b8a6','#ef4444'];
+let confettiTimer = null;
+
+function launchConfetti() {
+  const el = document.getElementById('confetti-el');
+  el.innerHTML = '';
+  clearTimeout(confettiTimer);
+  for (let i = 0; i < 90; i++) {
+    const cf = document.createElement('div');
+    cf.className = 'cf';
+    cf.style.left     = Math.random() * 100 + '%';
+    cf.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+    cf.style.width    = (Math.random() * 8 + 6) + 'px';
+    cf.style.height   = (Math.random() * 8 + 6) + 'px';
+    cf.style.borderRadius = Math.random() > .5 ? '50%' : '2px';
+    const dur = (Math.random() * 2 + 1.5).toFixed(2) + 's';
+    const delay = (Math.random() * 1).toFixed(2) + 's';
+    cf.style.animationDuration = dur;
+    cf.style.animationDelay   = delay;
+    el.appendChild(cf);
+  }
+  confettiTimer = setTimeout(clearConfetti, 4000);
+}
+function clearConfetti() {
+  document.getElementById('confetti-el').innerHTML = '';
+}
+
+/* ══════════════════════════════
+   BUILD JUG MARKS
+══════════════════════════════ */
+function buildJugMarks() {
+  const jug = document.getElementById('jug-vis');
+  // 1000ml jug, marks every 100ml
+  for (let v = 100; v < 1000; v += 100) {
+    const pct = (v / 1000) * 100;
+    const mk = document.createElement('div');
+    mk.className = 'jug-mark';
+    mk.style.bottom = pct + '%';
+    mk.style.width  = v % 500 === 0 ? '40%' : '25%';
+    jug.appendChild(mk);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'jug-mark-label';
+    lbl.style.bottom = pct + '%';
+    lbl.textContent  = v;
+    jug.appendChild(lbl);
+  }
+}
+
+/* ══════════════════════════════
+   INIT
+══════════════════════════════ */
+buildJugMarks();
+selectQuestion('a');
+</script>
+</body>
+</html>
